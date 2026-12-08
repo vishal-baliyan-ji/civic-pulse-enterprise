@@ -1,11 +1,14 @@
 # CivicPulse Enterprise
 
+**Live Demo:** [https://civic-pulse-enterprise.vercel.app/](https://civic-pulse-enterprise.vercel.app/)
+
 An accessible public procurement and resource management dashboard. Browse a product catalog, add custom items, raise purchase requisitions, and follow each one from draft to approval. Built with semantic HTML5, modern CSS and vanilla ES modules, with **zero runtime dependencies**.
 
 - WCAG 2.2 AA oriented: landmarks, skip link, native `<dialog>` modals, labelled forms, captioned tables, visible focus, reduced-motion support.
 - Light and dark themes with token-level contrast verified by an automated test.
 - Works offline once the catalog has loaded: the REST client falls back to a `localStorage` copy.
 - XSS-safe rendering (no HTML string sinks) plus a strict Content-Security-Policy.
+
 
 ## Architecture
 
