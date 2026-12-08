@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="CivicPulse Enterprise is an accessible dashboard for browsing public procurement catalogs, managing custom items and tracking purchase requisitions.">
+  <title>CivicPulse Enterprise: Procurement and Resource Dashboard</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body id="top">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#top" aria-label="CivicPulse Enterprise, back to top">
+        <svg class="brand-mark" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false">
+          <rect width="32" height="32" rx="8" fill="currentColor"></rect>
+          <path d="M4 17h6l3-8 5 15 3-9h7" fill="none" stroke="var(--accent-contrast)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+        <span class="brand-name">CivicPulse Enterprise</span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="#catalog">Catalog</a></li>
+          <li><a href="#requisitions">Requisitions</a></li>
+          <li><a href="#insights">Snapshot</a></li>
+        </ul>
+      </nav>
+
+      <div class="header-actions">
+        <span id="user-status" class="user-status">Signed out</span>
+        <button type="button" id="auth-button" class="btn">Sign in</button>
+        <button type="button" id="theme-toggle" class="btn" aria-pressed="false">Dark theme</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <noscript>
+      <p class="banner banner-error">CivicPulse Enterprise needs JavaScript to load the catalog and manage requisitions. Turn JavaScript on and reload this page.</p>
+    </noscript>
+
+    <section class="hero" aria-labelledby="page-title">
+      <h1 id="page-title">Procurement dashboard</h1>
+      <p class="hero-lead">Browse approved catalog items, add the ones your department needs, and follow every purchase requisition from draft to decision.</p>
+    </section>
+
+    <div id="error-banner" class="banner banner-error" role="alert" hidden>
+      <p id="error-message" class="banner-message"></p>
+      <div class="banner-actions">
+        <button type="button" id="retry-button" class="btn">Retry loading</button>
+        <button type="button" id="dismiss-error" class="btn">Dismiss</button>
+      </div>
+    </div>
+
+    <div class="layout">
+      <div class="primary">
+        <section id="catalog" class="panel" aria-labelledby="catalog-title">
+          <div class="section-head">
+            <h2 id="catalog-title">Catalog</h2>
+            <button type="button" id="add-item-button" class="btn btn-primary">Add custom item</button>
+          </div>
+
+          <form id="filter-form" class="filters" role="search" aria-label="Catalog filters">
+            <fieldset class="filter-group">
+              <legend>Find and sort</legend>
+              <div class="field-row">
+                <div class="field">
+                  <label for="search-input">Search catalog</label>
+                  <input id="search-input" name="q" type="search" autocomplete="off" placeholder="Name, category or description">
+                </div>
+                <div class="field">
+                  <label for="sort-select">Sort by</label>
+                  <select id="sort-select" name="sort">
+                    <option value="featured">Featured</option>
+                    <option value="title-asc">Name, A to Z</option>
+                    <option value="title-desc">Name, Z to A</option>
+                    <option value="price-asc">Price, low to high</option>
+                    <option value="price-desc">Price, high to low</option>
+                    <option value="category-asc">Category, A to Z</option>
+                    <option value="category-desc">Category, Z to A</option>
+                    <option value="rating-desc">Rating, high to low</option>
+                    <option value="rating-asc">Rating, low to high</option>
+                  </select>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="filter-group">
+              <legend>Layout</legend>
+              <div class="segmented">
+                <button type="button" id="view-grid" class="btn" aria-pressed="true">Grid</button>
+                <button type="button" id="view-table" class="btn" aria-pressed="false">Table</button>
+              </div>
+            </fieldset>
+          </form>
+
+          <div id="category-tabs" class="tabs" role="tablist" aria-label="Filter by category"></div>
+
+          <p id="result-count" class="result-count"></p>
+          <p id="sr-status" class="visually-hidden" role="status"></p>
+
+          <div id="catalog-results" role="tabpanel" aria-busy="true">
+            <ul id="catalog-grid" class="grid" role="list"></ul>
+
+            <div id="catalog-table-wrap" class="table-wrap" role="region" aria-labelledby="catalog-table-caption" tabindex="0" hidden>
+              <table id="catalog-table" class="data-table">
+                <caption id="catalog-table-caption">Catalog items. Use the column header buttons to sort the table.</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" data-sort-key="title" aria-sort="none"><button type="button" class="sort-button">Item <span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-sort-key="category" aria-sort="none"><button type="button" class="sort-button">Category <span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col">Source</th>
+                    <th scope="col" data-sort-key="price" aria-sort="none"><button type="button" class="sort-button">Unit price <span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-sort-key="rating" aria-sort="none"><button type="button" class="sort-button">Rating <span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="catalog-table-body"></tbody>
+              </table>
+            </div>
+
+            <div id="catalog-empty" class="empty" hidden>
+              <p id="catalog-empty-text"></p>
+              <button type="button" id="clear-filters" class="btn" hidden>Clear search and category</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="requisitions" class="panel" aria-labelledby="req-title">
+          <div class="section-head">
+            <h2 id="req-title">Purchase requisitions</h2>
+            <button type="button" id="new-req-button" class="btn btn-primary">New requisition</button>
+          </div>
+
+          <div id="req-empty" class="empty">
+            <p id="req-empty-text">Sign in to see your requisitions.</p>
+          </div>
+
+          <div id="req-table-wrap" class="table-wrap" role="region" aria-labelledby="req-caption" tabindex="0" hidden>
+            <table id="req-table" class="data-table">
+              <caption id="req-caption">Purchase requisitions. Requesters see their own; approvers see all. Use the column header buttons to sort.</caption>
+              <thead>
+                <tr>
+                  <th scope="col" data-sort-key="created" aria-sort="none"><button type="button" class="sort-button">Reference <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-sort-key="item" aria-sort="none"><button type="button" class="sort-button">Item <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col">Quantity</th>
+                  <th scope="col" data-sort-key="total" aria-sort="none"><button type="button" class="sort-button">Total <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col">Department</th>
+                  <th scope="col" data-sort-key="status" aria-sort="none"><button type="button" class="sort-button">Status <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col">Requester</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="req-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <article class="panel notice" aria-labelledby="policy-title">
+          <h2 id="policy-title">How approvals work</h2>
+          <p>Requesters create a draft, then submit it for review. Approvers approve or reject submitted requisitions. Nobody can approve their own request. Editing a rejected requisition returns it to draft so it can be resubmitted.</p>
+        </article>
+      </div>
+
+      <aside id="insights" class="panel" aria-labelledby="insights-title">
+        <h2 id="insights-title">Budget snapshot</h2>
+        <dl class="snapshot">
+          <div><dt>Catalog items</dt><dd id="snap-catalog">0</dd></div>
+          <div><dt>Custom items</dt><dd id="snap-custom">0</dd></div>
+          <div><dt>Open requisitions</dt><dd id="snap-open">0</dd></div>
+          <div><dt>Awaiting approval</dt><dd id="snap-pending">$0.00</dd></div>
+          <div><dt>Approved spend</dt><dd id="snap-approved">$0.00</dd></div>
+        </dl>
+
+        <h3>Catalog data</h3>
+        <p id="data-source" class="aside-text">Loading catalog data.</p>
+
+        <h3>Keyboard shortcuts</h3>
+        <ul class="aside-list">
+          <li>Press <kbd>/</kbd> to search the catalog.</li>
+          <li>Press <kbd>N</kbd> to start a new requisition.</li>
+          <li>Press <kbd>Esc</kbd> to close a dialog.</li>
+        </ul>
+
+        <h3>Demo accounts</h3>
+        <p class="aside-text">Sign-in is simulated in the browser. Requester: requester@city.gov with procure123. Approver: approver@city.gov with approve123.</p>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>CivicPulse Enterprise. Catalog data from fakestoreapi.com. Requisitions and custom items stay in this browser.</p>
+    <p><a href="/api/health">Server health</a></p>
+  </footer>
+
+  <p id="toast" class="toast" role="status" aria-live="polite"></p>
+
+  <dialog id="login-dialog" aria-labelledby="login-title">
+    <form id="login-form" method="dialog" class="dialog-body">
+      <h2 id="login-title">Sign in</h2>
+      <fieldset>
+        <legend>Account details</legend>
+        <div class="field">
+          <label for="login-email">Email address</label>
+          <input id="login-email" name="email" type="email" required autocomplete="username" value="requester@city.gov">
+        </div>
+        <div class="field">
+          <label for="login-password">Password</label>
+          <input id="login-password" name="password" type="password" required minlength="6" autocomplete="current-password">
+        </div>
+      </fieldset>
+      <p id="login-error" class="form-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-close-dialog>Cancel</button>
+        <button type="submit" class="btn btn-primary">Sign in</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="item-dialog" aria-labelledby="item-dialog-title">
+    <form id="item-form" method="dialog" class="dialog-body">
+      <h2 id="item-dialog-title">Add custom item</h2>
+      <fieldset>
+        <legend>Item details</legend>
+        <div class="field">
+          <label for="item-title">Item name</label>
+          <input id="item-title" name="title" type="text" required maxlength="120" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="item-description">Description</label>
+          <textarea id="item-description" name="description" rows="3" maxlength="500"></textarea>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Pricing and category</legend>
+        <div class="field-row">
+          <div class="field">
+            <label for="item-price">Unit price (USD)</label>
+            <input id="item-price" name="price" type="number" required min="0.01" max="10000000" step="0.01" inputmode="decimal">
+          </div>
+          <div class="field">
+            <label for="item-category">Category</label>
+            <input id="item-category" name="category" type="text" required maxlength="40" list="category-options" autocomplete="off">
+            <datalist id="category-options"></datalist>
+          </div>
+        </div>
+        <div class="field">
+          <label for="item-image">Image address (optional)</label>
+          <input id="item-image" name="image" type="url" inputmode="url" autocomplete="off" placeholder="https://example.org/photo.jpg">
+        </div>
+      </fieldset>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-close-dialog>Cancel</button>
+        <button type="submit" id="item-submit" class="btn btn-primary">Add item</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="req-dialog" aria-labelledby="req-dialog-title">
+    <form id="req-form" method="dialog" class="dialog-body">
+      <h2 id="req-dialog-title">New requisition</h2>
+      <fieldset>
+        <legend>What you need</legend>
+        <div class="field">
+          <label for="req-item">Catalog item</label>
+          <select id="req-item" name="item" required></select>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="req-quantity">Quantity</label>
+            <input id="req-quantity" name="quantity" type="number" required min="1" max="10000" step="1" value="1" inputmode="numeric">
+          </div>
+          <div class="field">
+            <label for="req-needed-by">Needed by</label>
+            <input id="req-needed-by" name="neededBy" type="date" required>
+          </div>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Who and why</legend>
+        <div class="field">
+          <label for="req-department">Department</label>
+          <select id="req-department" name="department" required>
+            <option value="">Select a department</option>
+            <option>Education</option>
+            <option>Health Services</option>
+            <option>Information Technology</option>
+            <option>Parks and Recreation</option>
+            <option>Public Safety</option>
+            <option>Public Works</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="req-justification">Justification</label>
+          <textarea id="req-justification" name="justification" rows="3" required minlength="10" maxlength="500"></textarea>
+        </div>
+      </fieldset>
+      <fieldset class="radio-group">
+        <legend>Priority</legend>
+        <div class="radio">
+          <input id="req-priority-standard" type="radio" name="priority" value="Standard" checked>
+          <label for="req-priority-standard">Standard</label>
+        </div>
+        <div class="radio">
+          <input id="req-priority-urgent" type="radio" name="priority" value="Urgent">
+          <label for="req-priority-urgent">Urgent</label>
+        </div>
+      </fieldset>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-close-dialog>Cancel</button>
+        <button type="submit" id="req-submit" class="btn btn-primary">Save draft</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <form id="confirm-form" method="dialog" class="dialog-body">
+      <h2 id="confirm-title">Confirm action</h2>
+      <p id="confirm-message"></p>
+      <div class="dialog-actions">
+        <button type="submit" class="btn" value="cancel" formnovalidate>Cancel</button>
+        <button type="submit" id="confirm-accept" class="btn btn-danger" value="confirm" formnovalidate>Confirm</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
